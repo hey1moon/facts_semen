@@ -1,0 +1,55 @@
+import random
+import vk_api
+from vk_api.longpoll import VkLongPoll, VkEventType
+import os
+from vk_api import VkUpload
+from dotenv import load_dotenv
+
+load_dotenv()
+
+TOKEN = os.getenv("TOKEN")
+
+# Обрабатываем команды от пользователя
+def handle_commands(vk, upload, peer_id, text):
+    if text == 'факт':
+        facts = [
+            'Каждое лето Эйфелева башня становится на 15 сантиметров выше.',
+            'Смайлик площадью 6730 квадратных метров считается самой большой картиной на планете Земля.',
+            'У мальчиков меньше вкусовых рецепторов, чем у девочек.',
+            'Зубы бобров никогда не перестают расти.',
+            'Акулы впадают в кому, если переворачиваются вверх ногами.',
+            'Морской конёк — самая медленная рыба на Земле.',
+            'У неандертальцев мозг был больше, чем у людей.',
+            'В Вирджинии (штат США) курицам не разрешают откладывать яйца до 8:00 утра, и они должны успеть сделать это до 4:00 вечера.',
+            'Яблоки гораздо эффективнее пробуждают нас по утрам, чем кофе.',
+            'Когда мы смотрим на что-то приятное, наши зрачки увеличиваются на 45%.',
+            'Чтобы зарядить один iPhone, нужно 595 апельсинов.',
+            'У дождевых червей насчитывается до девяти сердец.',
+            'Молоко бегемотов розового цвета.',
+            'Бобер - второй по величине грызун в мире'
+        ]
+        fact = random.choice(facts)
+        vk.messages.send(user_id=peer_id, message=fact, random_id=random.randint(1, 100000))
+    else:
+        vk.messages.send(user_id=peer_id, message='Я не понимаю, напиши слово "факт"', random_id=random.randint(1, 100000))
+        
+
+# Создаем сессию вк один раз
+vk_session = vk_api.VkApi(token=TOKEN)
+vk = vk_session.get_api()
+upload = VkUpload(vk_session)
+
+# Подключаем LongPoll для получения сообщений в реальном времени
+longpoll = VkLongPoll(vk_session)
+
+
+# Основной цикл для обработки сообщений
+for event in longpoll.listen():
+    try:
+        if event.type == VkEventType.MESSAGE_NEW and event.to_me:
+            text = event.text.lower().strip()
+            handle_commands(vk, upload, event.user_id, text)
+            
+    except Exception as e:
+        print(f"Ошибка: {e}")
+
